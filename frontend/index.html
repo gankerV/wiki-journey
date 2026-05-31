@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Wiki Journey</title>
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+<div id="app">
+
+  <!-- ── Start screen / Onboarding ── -->
+  <div id="start-screen">
+
+    <!-- Logo cố định trên cùng -->
+    <div class="ob-logo">
+      <div class="logo-icon">W</div>
+      <span>Wiki Journey</span>
+    </div>
+
+    <!-- Progress dots (chỉ hiển thị bước 1–5) -->
+    <div id="ob-progress">
+      <div class="ob-dots">
+        <span class="ob-dot" data-step="1"></span>
+        <span class="ob-dot" data-step="2"></span>
+        <span class="ob-dot" data-step="3"></span>
+        <span class="ob-dot" data-step="4"></span>
+        <span class="ob-dot" data-step="5"></span>
+      </div>
+      <span class="ob-step-label" id="ob-step-label">Câu 1 / 5</span>
+    </div>
+
+    <div id="error-banner"></div>
+
+    <!-- Viewport animate -->
+    <div id="ob-viewport">
+
+      <!-- Step 0: Welcome -->
+      <div class="ob-step active" id="step-0">
+        <div class="welcome-content">
+          <div class="welcome-badge">🧭</div>
+          <h1 class="welcome-title">Xin chào!</h1>
+          <p class="welcome-sub">Trả lời 5 câu hỏi nhanh để chúng tôi cá nhân hóa hành trình Wikipedia của bạn.</p>
+          <div class="welcome-features">
+            <div class="feature-item">
+              <span class="fi-dot"></span>
+              <span>Gợi ý bài đọc dựa trên sở thích cá nhân</span>
+            </div>
+            <div class="feature-item">
+              <span class="fi-dot fi-dot--green"></span>
+              <span>Khuyến khích khám phá chủ đề mới lạ, đa dạng</span>
+            </div>
+            <div class="feature-item">
+              <span class="fi-dot fi-dot--purple"></span>
+              <span>Hành trình tri thức hoàn toàn do bạn dẫn dắt</span>
+            </div>
+          </div>
+          <p class="welcome-hint">Mất khoảng <strong>30 giây</strong> để hoàn thành</p>
+        </div>
+      </div>
+
+      <!-- Step 1: Lĩnh vực -->
+      <div class="ob-step" id="step-1">
+        <h2 class="ob-heading">Bạn quan tâm lĩnh vực nào?</h2>
+        <p class="ob-sub">Chọn một hoặc nhiều lĩnh vực yêu thích</p>
+        <div class="chips" data-q="1">
+          <button type="button" class="chip" data-text="Khoa học, công nghệ, kỹ thuật và đổi mới sáng tạo">🔬 Khoa học &amp; Công nghệ</button>
+          <button type="button" class="chip" data-text="Lịch sử nhân loại, các nền văn minh và địa lý thế giới">🗺️ Lịch sử &amp; Địa lý</button>
+          <button type="button" class="chip" data-text="Nghệ thuật, âm nhạc, điện ảnh và văn hóa thế giới">🎨 Nghệ thuật &amp; Văn hóa</button>
+          <button type="button" class="chip" data-text="Thể thao, sức khỏe, dinh dưỡng và rèn luyện thể chất">⚽ Thể thao &amp; Sức khỏe</button>
+          <button type="button" class="chip" data-text="Kinh tế học, tài chính, đầu tư và thị trường">💹 Kinh tế &amp; Tài chính</button>
+          <button type="button" class="chip" data-text="Thiên nhiên, sinh thái học, môi trường và bảo tồn">🌿 Thiên nhiên &amp; Môi trường</button>
+          <button type="button" class="chip" data-text="Toán học thuần túy, logic và các ngành khoa học cơ bản">📐 Toán &amp; Khoa học cơ bản</button>
+          <button type="button" class="chip" data-text="Chính trị, xã hội học, nhân quyền và quan hệ quốc tế">🏛️ Chính trị &amp; Xã hội</button>
+        </div>
+      </div>
+
+      <!-- Step 2: Chủ đề tri thức -->
+      <div class="ob-step" id="step-2">
+        <h2 class="ob-heading">Chủ đề tri thức bạn muốn đào sâu?</h2>
+        <p class="ob-sub">Những lĩnh vực học thuật bạn thấy hấp dẫn nhất</p>
+        <div class="chips" data-q="2">
+          <button type="button" class="chip" data-text="Vũ trụ học, thiên văn học, các hành tinh và ngôi sao">🌌 Vũ trụ &amp; Thiên văn</button>
+          <button type="button" class="chip" data-text="Sinh học, y học, cơ thể người, bệnh tật và di truyền học">🧬 Sinh học &amp; Y học</button>
+          <button type="button" class="chip" data-text="Trí tuệ nhân tạo, machine learning và khoa học máy tính">🤖 AI &amp; Khoa học máy tính</button>
+          <button type="button" class="chip" data-text="Hóa học, vật liệu học và phản ứng hóa học">⚗️ Hóa học &amp; Vật liệu</button>
+          <button type="button" class="chip" data-text="Tâm lý học, thần kinh học, nhận thức và hành vi con người">🧠 Tâm lý &amp; Thần kinh học</button>
+          <button type="button" class="chip" data-text="Vật lý lý thuyết, cơ học lượng tử và thuyết tương đối">⚛️ Vật lý lý thuyết</button>
+          <button type="button" class="chip" data-text="Ngôn ngữ học, nguồn gốc ngôn ngữ và ngữ văn học so sánh">📖 Ngôn ngữ học</button>
+          <button type="button" class="chip" data-text="Địa chất học, khí hậu học và các hiện tượng tự nhiên">🌋 Địa chất &amp; Khí hậu</button>
+        </div>
+      </div>
+
+      <!-- Step 3: Con người & Xã hội -->
+      <div class="ob-step" id="step-3">
+        <h2 class="ob-heading">Khía cạnh xã hội nào bạn thích khám phá?</h2>
+        <p class="ob-sub">Về lịch sử, con người và cách loài người tổ chức xã hội</p>
+        <div class="chips" data-q="3">
+          <button type="button" class="chip" data-text="Lịch sử chiến tranh, xung đột quân sự và chiến lược">⚔️ Chiến tranh &amp; Quân sự</button>
+          <button type="button" class="chip" data-text="Triết học, đạo đức học, logic và tư tưởng nhân loại">💭 Triết học &amp; Tư tưởng</button>
+          <button type="button" class="chip" data-text="Tôn giáo thế giới, thần thoại và tín ngưỡng dân gian">🕌 Tôn giáo &amp; Thần thoại</button>
+          <button type="button" class="chip" data-text="Các cuộc thám hiểm, khám phá địa lý và hành trình lịch sử">🧭 Thám hiểm &amp; Khám phá</button>
+          <button type="button" class="chip" data-text="Cách mạng, phong trào xã hội và thay đổi chính trị lớn">✊ Cách mạng &amp; Phong trào</button>
+          <button type="button" class="chip" data-text="Nhân học, văn hóa dân gian, phong tục và truyền thống">🎭 Nhân học &amp; Văn hóa dân gian</button>
+          <button type="button" class="chip" data-text="Pháp luật, hệ thống tư pháp và quyền con người">⚖️ Pháp luật &amp; Tư pháp</button>
+          <button type="button" class="chip" data-text="Các nền văn minh cổ đại, khảo cổ học và lịch sử tiền sử">🏺 Văn minh cổ đại &amp; Khảo cổ</button>
+        </div>
+      </div>
+
+      <!-- Step 4: Giải trí & Sáng tạo -->
+      <div class="ob-step" id="step-4">
+        <h2 class="ob-heading">Giải trí &amp; sáng tạo — bạn thích gì?</h2>
+        <p class="ob-sub">Các hình thức giải trí và biểu đạt sáng tạo bạn yêu thích</p>
+        <div class="chips" data-q="4">
+          <button type="button" class="chip" data-text="Âm nhạc, nhạc cụ, thể loại âm nhạc và lịch sử âm nhạc">🎵 Âm nhạc</button>
+          <button type="button" class="chip" data-text="Điện ảnh, truyền hình, đạo diễn và lịch sử phim">🎬 Phim &amp; Truyền hình</button>
+          <button type="button" class="chip" data-text="Văn học, tiểu thuyết, thơ ca và các tác giả nổi tiếng">📚 Văn học &amp; Sách</button>
+          <button type="button" class="chip" data-text="Trò chơi điện tử, thể thao điện tử và lịch sử game">🎮 Trò chơi &amp; Esport</button>
+          <button type="button" class="chip" data-text="Kiến trúc, thiết kế đô thị và lịch sử kiến trúc thế giới">🏛️ Kiến trúc &amp; Thiết kế</button>
+          <button type="button" class="chip" data-text="Hội họa, điêu khắc, nghệ thuật đương đại và lịch sử mỹ thuật">🖼️ Hội họa &amp; Điêu khắc</button>
+          <button type="button" class="chip" data-text="Ẩm thực thế giới, nấu ăn, lịch sử ẩm thực và văn hóa ăn uống">🍜 Ẩm thực &amp; Nấu ăn</button>
+          <button type="button" class="chip" data-text="Thời trang, thiết kế thời trang và lịch sử thời trang thế giới">👗 Thời trang &amp; Phong cách</button>
+        </div>
+      </div>
+
+      <!-- Step 5: Kiểu nội dung -->
+      <div class="ob-step" id="step-5">
+        <h2 class="ob-heading">Bạn thích đọc loại nội dung nào nhất?</h2>
+        <p class="ob-sub">Kiểu bài viết bạn thường thích đọc trên Wikipedia</p>
+        <div class="chips" data-q="5">
+          <button type="button" class="chip" data-text="Tiểu sử cuộc đời, sự nghiệp và đóng góp của các nhân vật lịch sử">👤 Tiểu sử nhân vật</button>
+          <button type="button" class="chip" data-text="Các sự kiện lịch sử quan trọng, mốc thời gian và diễn biến">📅 Sự kiện &amp; Lịch sử</button>
+          <button type="button" class="chip" data-text="Khái niệm học thuật, định nghĩa lý thuyết và tư tưởng triết học">💡 Khái niệm &amp; Lý thuyết</button>
+          <button type="button" class="chip" data-text="Địa điểm du lịch, quốc gia, thành phố và nền văn hóa địa phương">🌍 Địa điểm &amp; Quốc gia</button>
+          <button type="button" class="chip" data-text="Phát minh, sáng chế, công nghệ mới và lịch sử đổi mới">⚙️ Phát minh &amp; Sáng chế</button>
+          <button type="button" class="chip" data-text="Các tổ chức, công ty, thể chế lịch sử và vai trò của chúng">🏢 Tổ chức &amp; Thể chế</button>
+          <button type="button" class="chip" data-text="Động vật, thực vật, loài sinh vật và thế giới tự nhiên">🦁 Động thực vật &amp; Sinh vật</button>
+          <button type="button" class="chip" data-text="So sánh, phân tích đa chiều và góc nhìn tranh luận học thuật">🔍 Phân tích &amp; So sánh</button>
+        </div>
+      </div>
+
+      <!-- Step 6: Nhập chủ đề (bước cuối) -->
+      <div class="ob-step" id="step-6">
+        <div class="launch-content">
+          <div class="launch-icon">🔍</div>
+          <h2 class="ob-heading">Bắt đầu từ đâu?</h2>
+          <p class="ob-sub">Nhập tên bài Wikipedia bạn muốn khám phá hôm nay</p>
+          <div class="form-group">
+            <input id="start-title" type="text" placeholder="vd: Albert Einstein, Vũ trụ, Việt Nam…" autocomplete="off" />
+          </div>
+          <div class="launch-tips">
+            <span class="tip-label">Gợi ý:</span>
+            <button type="button" class="tip-chip" data-fill="Việt Nam">Việt Nam</button>
+            <button type="button" class="tip-chip" data-fill="Isaac Newton">Isaac Newton</button>
+            <button type="button" class="tip-chip" data-fill="World War II">World War II</button>
+            <button type="button" class="tip-chip" data-fill="Black hole">Black hole</button>
+          </div>
+        </div>
+      </div>
+
+    </div><!-- /ob-viewport -->
+
+    <!-- Điều hướng -->
+    <div class="ob-nav">
+      <button id="back-btn" class="btn-ghost">← Quay lại</button>
+      <button id="next-btn" class="btn-primary">Bắt đầu →</button>
+    </div>
+
+  </div><!-- /start-screen -->
+
+  <!-- ── Explore screen ── -->
+  <div id="explore-screen">
+    <div id="error-banner"></div>
+    <div id="breadcrumb"></div>
+    <div id="current-card">
+      <img id="current-thumb" src="" alt="" />
+      <div id="current-info">
+        <h2 id="current-title"></h2>
+        <p id="current-summary"></p>
+        <div class="meta" id="current-meta"></div>
+      </div>
+    </div>
+    <div id="links-header">
+      <div class="spinner" id="spinner"></div>
+      <span id="links-label">Link gợi ý</span>
+    </div>
+    <div id="links-list"></div>
+  </div>
+
+</div>
+<script src="/static/app.js"></script>
+</body>
+</html>
