@@ -5,6 +5,221 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Wiki Journey</title>
   <link rel="stylesheet" href="/static/styles.css" />
+
+  <!-- Graph theme tokens + node / HUD / legend / controls CSS -->
+  <style>
+    /* reset for full-viewport graph */
+    html, body { margin: 0; min-height: 100%; }
+    /* graph-root overlays the whole viewport once launched (set display:block by JS) */
+    #graph-root { position: fixed; inset: 0; z-index: 1000; display: none; }
+
+    /* gear button that opens the tweaks panel */
+    .tweaks-fab {
+      position: absolute; top: 22px; right: 24px; z-index: 60;
+      width: 38px; height: 38px; border-radius: 10px;
+      background: var(--node-bg); border: 1px solid var(--node-bd); box-shadow: var(--node-sh);
+      backdrop-filter: var(--blur); color: var(--text);
+      font-size: 18px; line-height: 1; cursor: pointer;
+      display: flex; align-items: center; justify-content: center;
+      font-family: inherit; transition: border-color .15s, transform .15s;
+    }
+    .tweaks-fab:hover { border-color: var(--accent); transform: rotate(45deg); }
+
+    /* ── theme tokens ── */
+    .app {
+      position: relative; height: 100%; width: 100%; overflow: hidden;
+      color: var(--text);
+      font-family: "Helvetica Neue", Helvetica, Arial, system-ui, sans-serif;
+      -webkit-font-smoothing: antialiased;
+      --accent: #5b8cff; --glow: 0.8;
+    }
+    .app[data-theme="void"] {
+      --bg: radial-gradient(ellipse 120% 95% at 26% 10%, #15203f 0%, #0a1022 46%, #05070f 100%);
+      --text: #eaeefb; --muted: #94a1c6; --faint: #66739a;
+      --node-bg: rgba(17,25,46,.72); --node-bd: rgba(130,162,255,.20);
+      --node-sh: 0 14px 46px rgba(0,0,0,.55); --blur: blur(10px);
+      --line: rgba(150,178,255,.42); --grid: rgba(135,165,255,.07);
+      --pin-bg: rgba(91,140,255,.16);
+    }
+    .app[data-theme="lab"] {
+      --bg: #eef1f6;
+      --text: #182033; --muted: #5f697e; --faint: #97a0b4;
+      --node-bg: #ffffff; --node-bd: rgba(20,40,80,.09);
+      --node-sh: 0 8px 26px rgba(28,45,90,.10); --blur: none;
+      --line: #aebfda; --grid: rgba(40,70,120,.055);
+      --pin-bg: rgba(91,140,255,.12);
+    }
+    .app[data-theme="paper"] {
+      --bg: #f1ece1;
+      --text: #2c2620; --muted: #897c64; --faint: #b3a78c;
+      --node-bg: #fbf8f1; --node-bd: #d7cdb6;
+      --node-sh: 3px 4px 0 rgba(90,74,42,.10); --blur: none;
+      --line: #7c6e50; --grid: rgba(95,78,46,.10);
+      --pin-bg: rgba(124,110,80,.12);
+    }
+
+    /* ── stage / canvas ── */
+    .stage {
+      position: absolute; inset: 0; background: var(--bg);
+      touch-action: none; cursor: grab; overflow: hidden;
+    }
+    .stage:active { cursor: grabbing; }
+    .canvas { position: absolute; left: 0; top: 0; transform-origin: 0 0; }
+    .canvas::before {
+      content: ""; position: absolute; left: -6000px; top: -6000px;
+      width: 12000px; height: 12000px;
+      background-image: radial-gradient(var(--grid) 1.4px, transparent 1.4px);
+      background-size: 28px 28px; pointer-events: none;
+    }
+    .edges { position: absolute; left: 0; top: 0; }
+    .edge { fill: none; stroke: var(--line); stroke-width: 2; stroke-linecap: round; }
+    .edge-sugg { stroke: var(--accent); stroke-width: 2.4; }
+    .app[data-theme="void"] .edge-sugg {
+      filter: drop-shadow(0 0 calc(7px * var(--glow)) var(--accent));
+      stroke: color-mix(in oklch, var(--accent) 92%, white);
+    }
+    .app[data-theme="void"] .edge-spine { stroke: rgba(150,178,255,.30); }
+    .app[data-theme="paper"] .edge { stroke-width: 2.2; }
+
+    /* ── node wrappers ── */
+    .node-wrap { position: absolute; will-change: transform; }
+    .node {
+      position: relative; background: var(--node-bg); border: 1px solid var(--node-bd);
+      box-shadow: var(--node-sh); backdrop-filter: var(--blur);
+      transition: transform .18s ease, box-shadow .18s ease, border-color .18s ease;
+    }
+    .app[data-theme="paper"] .node { border-width: 1.5px; }
+    .node-wrap.role-sugg .node, .node-wrap.role-spine .node { user-select: none; }
+    .node-wrap.role-sugg:hover .node, .node-wrap.role-spine:hover .node {
+      transform: translateY(-3px);
+      border-color: var(--accent);
+      box-shadow: 0 16px 40px rgba(0,0,0,.22);
+    }
+    .app[data-theme="void"] .node-wrap.role-sugg:hover .node {
+      box-shadow: 0 0 0 1px var(--accent), 0 0 26px calc(10px * var(--glow)) color-mix(in oklch, var(--accent) 40%, transparent);
+    }
+    .node-wrap.dragging .node { transform: scale(1.02); }
+    .node-wrap.role-sugg:hover .sugg-go { opacity: 1; transform: translateY(0); }
+
+    /* ── thumbnails ── */
+    .thumb { background-size: cover; flex: 0 0 auto; box-shadow: inset 0 0 0 1px rgba(255,255,255,.10); }
+    .thumb-lg   { width: 104px; height: 120px; border-radius: 14px; }
+    .thumb-sm   { width:  42px; height:  42px; border-radius:  9px; }
+    .thumb-mini { width:  28px; height:  28px; border-radius:  7px; }
+
+    /* ── active node ── */
+    .node-active { display: flex; gap: 16px; padding: 18px 20px; border-radius: 18px; }
+    .active-body { display: flex; flex-direction: column; min-width: 0; }
+    .active-title { font-size: 20px; font-weight: 700; letter-spacing: -.01em; line-height: 1.15; }
+    .active-summary {
+      font-size: 13px; line-height: 1.5; color: var(--muted); margin-top: 7px;
+      display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden;
+    }
+    .active-foot { font-size: 12.5px; color: var(--accent); margin-top: auto; padding-top: 10px; font-weight: 600; }
+    .active-pin {
+      position: absolute; top: -10px; right: 16px; font-size: 10px; font-weight: 700; letter-spacing: .08em;
+      white-space: nowrap; color: var(--accent); background: var(--pin-bg); border: 1px solid var(--node-bd);
+      padding: 4px 9px; border-radius: 999px; backdrop-filter: var(--blur);
+    }
+
+    /* ── suggestion node ── */
+    .node-sugg { display: flex; flex-direction: column; padding: 14px 16px 13px; border-radius: 15px; }
+    .sugg-head { display: flex; gap: 11px; align-items: center; }
+    .sugg-title { font-size: 15.5px; font-weight: 700; line-height: 1.2; letter-spacing: -.01em; }
+    .sugg-rule {
+      height: 3px; width: 58%; margin: 9px 0 8px; border-radius: 2px;
+      background: linear-gradient(90deg, var(--accent), color-mix(in oklch, var(--accent) 30%, transparent));
+    }
+    .sugg-tag { font-size: 11.5px; font-style: italic; color: var(--muted); line-height: 1.35; margin-bottom: 6px; }
+    .sugg-desc {
+      font-size: 12px; line-height: 1.45; color: var(--muted);
+      display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+    }
+    .is-hot .sugg-title::after { content: " ✨"; font-size: 12px; }
+    .metrics { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 9px; }
+    .metric {
+      display: inline-flex; align-items: center; gap: 4px; font-size: 11.5px; font-weight: 600;
+      padding: 3px 8px; border-radius: 999px; font-family: ui-monospace, "SF Mono", Menlo, monospace;
+    }
+    .metric-ic { font-size: 10px; }
+    .m-compat  { color: #7c5cff; background: rgba(124,92,255,.12); }
+    .m-novelty { color: #1f9d57; background: rgba(31,157,87,.12); }
+    .m-overall { color: #2f6fe0; background: rgba(47,111,224,.12); }
+    .app[data-theme="void"] .m-compat  { color: #c0adff; background: rgba(150,120,255,.16); }
+    .app[data-theme="void"] .m-novelty { color: #5fe39c; background: rgba(60,220,150,.15); }
+    .app[data-theme="void"] .m-overall { color: #8fb6ff; background: rgba(90,150,255,.16); }
+    .sugg-go {
+      font-size: 12px; font-weight: 700; color: var(--accent); margin-top: 9px;
+      opacity: 0; transform: translateY(4px); transition: .2s ease;
+    }
+
+    /* ── spine node ── */
+    .node-spine { display: flex; align-items: center; gap: 9px; padding: 0 14px; border-radius: 999px; opacity: .9; }
+    .app[data-theme="paper"] .node-spine { border-radius: 12px; }
+    .spine-step {
+      width: 19px; height: 19px; border-radius: 50%; background: var(--accent); color: #fff;
+      font-size: 10.5px; font-weight: 700; display: flex; align-items: center; justify-content: center; flex: 0 0 auto;
+    }
+    .spine-title { font-size: 13.5px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+    /* ── HUD ── */
+    .hud { position: absolute; pointer-events: none; z-index: 50; }
+    .hud-tl { top: 22px; left: 24px; }
+    .brand { font-size: 15px; font-weight: 700; letter-spacing: -.01em; }
+    .brand b { color: var(--accent); }
+    .brand-sub { font-size: 12px; color: var(--muted); margin-top: 2px; }
+
+    /* ── legend ── */
+    .legend {
+      position: absolute; left: 24px; bottom: 24px; z-index: 50;
+      background: var(--node-bg); border: 1px solid var(--node-bd); box-shadow: var(--node-sh);
+      backdrop-filter: var(--blur); border-radius: 13px; padding: 13px 15px; max-width: 250px;
+    }
+    .legend-toggle {
+      position: absolute; top: 9px; right: 9px; width: 22px; height: 22px; border-radius: 6px;
+      border: 1px solid var(--node-bd); background: transparent; color: var(--muted);
+      font-size: 15px; line-height: 1; cursor: pointer; display: flex; align-items: center; justify-content: center;
+      font-family: inherit; transition: background .15s, color .15s;
+    }
+    .legend-toggle:hover { background: color-mix(in oklch, var(--text) 10%, transparent); color: var(--text); }
+    .legend-pill {
+      position: absolute; left: 24px; bottom: 24px; z-index: 50; display: flex; align-items: center; gap: 8px;
+      background: var(--node-bg); border: 1px solid var(--node-bd); box-shadow: var(--node-sh);
+      backdrop-filter: var(--blur); border-radius: 999px; padding: 9px 15px 9px 11px;
+      font-family: inherit; font-size: 12.5px; font-weight: 600; color: var(--text); cursor: pointer;
+      white-space: nowrap; transition: border-color .15s, transform .15s;
+    }
+    .legend-pill:hover { border-color: var(--accent); transform: translateY(-1px); }
+    .legend-h { font-size: 10.5px; font-weight: 700; letter-spacing: .09em; color: var(--faint); margin-bottom: 9px; }
+    .legend-row { display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--muted); margin-top: 7px; }
+    .legend-row .metric { font-size: 11px; }
+    .legend-hint { font-size: 11px; color: var(--faint); margin-top: 11px; line-height: 1.4; }
+
+    /* ── zoom controls ── */
+    .controls {
+      position: absolute; right: 24px; bottom: 24px; z-index: 50; display: flex; align-items: center; gap: 6px;
+      background: var(--node-bg); border: 1px solid var(--node-bd); box-shadow: var(--node-sh);
+      backdrop-filter: var(--blur); border-radius: 12px; padding: 6px;
+    }
+    .controls button {
+      width: 34px; height: 34px; border-radius: 8px; border: none; background: transparent; color: var(--text);
+      font-size: 18px; cursor: pointer; display: flex; align-items: center; justify-content: center;
+      font-family: inherit; transition: background .15s;
+    }
+    .controls button:hover { background: color-mix(in oklch, var(--text) 10%, transparent); }
+    .ctl-wide { width: auto !important; padding: 0 12px !important; font-size: 12.5px !important; font-weight: 600; white-space: nowrap; }
+    .zoom-val { font-size: 12px; color: var(--muted); width: 42px; text-align: center; font-variant-numeric: tabular-nums; }
+
+    @media (max-width: 720px) {
+      .legend { display: none; }
+      .hud-tl { top: 16px; left: 16px; }
+    }
+  </style>
+
+  <!-- React 18 + Babel (JSX in browser) -->
+  <script src="https://unpkg.com/react@18.3.1/umd/react.development.js" integrity="sha384-hD6/rw4ppMLGNu3tX5cjIb+uRZ7UkRJ6BPkLpg4hAu/6onKUg4lLsHAs9EBPT82L" crossorigin="anonymous"></script>
+  <script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.development.js" integrity="sha384-u6aeetuaXnQ38mYT8rp6sbXaQe3NL9t+IBXmnYxwkUI2Hw4bsp2Wvmx4yRQF1uAm" crossorigin="anonymous"></script>
+  <script src="https://unpkg.com/@babel/standalone@7.29.0/babel.min.js" integrity="sha384-m08KidiNqLdpJqLq95G/LEi8Qvjl/xUYll3QILypMoQ65QorJ9Lvtp2RXYGBFj1y" crossorigin="anonymous"></script>
 </head>
 <body>
 <div id="app">
@@ -12,13 +227,11 @@
   <!-- ── Start screen / Onboarding ── -->
   <div id="start-screen">
 
-    <!-- Logo cố định trên cùng -->
     <div class="ob-logo">
       <div class="logo-icon">W</div>
       <span>Wiki Journey</span>
     </div>
 
-    <!-- Progress dots (chỉ hiển thị bước 1–5) -->
     <div id="ob-progress">
       <div class="ob-dots">
         <span class="ob-dot" data-step="1"></span>
@@ -32,7 +245,6 @@
 
     <div id="error-banner"></div>
 
-    <!-- Viewport animate -->
     <div id="ob-viewport">
 
       <!-- Step 0: Welcome -->
@@ -139,7 +351,7 @@
         </div>
       </div>
 
-      <!-- Step 6: Nhập chủ đề (bước cuối) -->
+      <!-- Step 6: Nhập chủ đề -->
       <div class="ob-step" id="step-6">
         <div class="launch-content">
           <div class="launch-icon">🔍</div>
@@ -160,7 +372,6 @@
 
     </div><!-- /ob-viewport -->
 
-    <!-- Điều hướng -->
     <div class="ob-nav">
       <button id="back-btn" class="btn-ghost">← Quay lại</button>
       <button id="next-btn" class="btn-primary">Bắt đầu →</button>
@@ -168,26 +379,14 @@
 
   </div><!-- /start-screen -->
 
-  <!-- ── Explore screen ── -->
-  <div id="explore-screen">
-    <div id="error-banner"></div>
-    <div id="breadcrumb"></div>
-    <div id="current-card">
-      <img id="current-thumb" src="" alt="" />
-      <div id="current-info">
-        <h2 id="current-title"></h2>
-        <p id="current-summary"></p>
-        <div class="meta" id="current-meta"></div>
-      </div>
-    </div>
-    <div id="links-header">
-      <div class="spinner" id="spinner"></div>
-      <span id="links-label">Link gợi ý</span>
-    </div>
-    <div id="links-list"></div>
-  </div>
+</div><!-- /app -->
 
-</div>
+<!-- Graph root — hidden until onboarding completes -->
+<div id="graph-root"></div>
+
 <script src="/static/app.js"></script>
+<script type="text/babel" src="/static/tweaks-panel.js"></script>
+<script type="text/babel" src="/static/graph.js"></script>
+<script type="text/babel" src="/static/graph-app.js"></script>
 </body>
 </html>
